@@ -263,3 +263,8 @@ type EventsMsg struct {
 type EventsAllNSMsg struct {
 	Events []corev1.Event
 }
+
+// IsLoading reports whether the first fetch has not completed yet.
+func (m *EventsModel) IsLoading() bool {
+	return m.loading
+}

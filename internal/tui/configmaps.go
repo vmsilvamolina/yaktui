@@ -228,3 +228,8 @@ func (m *ConfigMapsModel) updateTable() {
 type ConfigMapsMsg struct {
 	ConfigMaps []corev1.ConfigMap
 }
+
+// IsLoading reports whether the first fetch has not completed yet.
+func (m *ConfigMapsModel) IsLoading() bool {
+	return m.loading
+}

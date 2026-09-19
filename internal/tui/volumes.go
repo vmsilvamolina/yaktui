@@ -150,3 +150,8 @@ func (m *VolumesModel) updateTable() {
 type VolumesMsg struct {
 	Volumes []*volume.Volume
 }
+
+// IsLoading reports whether the first fetch has not completed yet.
+func (m *VolumesModel) IsLoading() bool {
+	return m.loading
+}

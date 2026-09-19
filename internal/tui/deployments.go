@@ -238,3 +238,8 @@ func (m *DeploymentsModel) updateTable() {
 type DeploymentsMsg struct {
 	Deployments []appsv1.Deployment
 }
+
+// IsLoading reports whether the first fetch has not completed yet.
+func (m *DeploymentsModel) IsLoading() bool {
+	return m.loading
+}

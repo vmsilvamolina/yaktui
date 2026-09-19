@@ -231,3 +231,8 @@ func (m *SecretsModel) updateTable() {
 type SecretsMsg struct {
 	Secrets []corev1.Secret
 }
+
+// IsLoading reports whether the first fetch has not completed yet.
+func (m *SecretsModel) IsLoading() bool {
+	return m.loading
+}

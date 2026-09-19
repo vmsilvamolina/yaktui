@@ -363,3 +363,8 @@ func formatAge(t time.Time) string {
 	}
 	return fmt.Sprintf("%dd", int(d.Hours()/24))
 }
+
+// IsLoading reports whether the first fetch has not completed yet.
+func (m *PodsModel) IsLoading() bool {
+	return m.loading
+}

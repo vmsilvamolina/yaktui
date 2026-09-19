@@ -219,3 +219,8 @@ type StatefulSetsMsg struct {
 type StatefulSetsAllNSMsg struct {
 	StatefulSets []appsv1.StatefulSet
 }
+
+// IsLoading reports whether the first fetch has not completed yet.
+func (m *StatefulSetsModel) IsLoading() bool {
+	return m.loading
+}

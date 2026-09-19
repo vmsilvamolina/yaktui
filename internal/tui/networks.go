@@ -153,3 +153,8 @@ func (m *NetworksModel) updateTable() {
 type NetworksMsg struct {
 	Networks []network.Summary
 }
+
+// IsLoading reports whether the first fetch has not completed yet.
+func (m *NetworksModel) IsLoading() bool {
+	return m.loading
+}
