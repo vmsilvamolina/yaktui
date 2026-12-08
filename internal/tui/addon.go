@@ -316,3 +316,13 @@ func addonMsgName(msg tea.Msg) string {
 	}
 	return ""
 }
+
+// IsLoading reports whether the first fetch has not completed yet.
+func (m *AddonModel) IsLoading() bool {
+	return m.loading
+}
+
+// Namespaced reports whether any of the addon's resources is namespaced.
+func (m *AddonModel) Namespaced() bool {
+	return m.def.HasNamespacedResource()
+}

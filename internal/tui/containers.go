@@ -198,3 +198,8 @@ func formatContainerPorts(ports []container.Port) string {
 type ContainersMsg struct {
 	Containers []container.Summary
 }
+
+// IsLoading reports whether the first fetch has not completed yet.
+func (m *ContainersModel) IsLoading() bool {
+	return m.loading
+}

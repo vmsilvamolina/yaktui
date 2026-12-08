@@ -206,3 +206,8 @@ func formatBytes(n int64) string {
 type ImagesMsg struct {
 	Images []image.Summary
 }
+
+// IsLoading reports whether the first fetch has not completed yet.
+func (m *ImagesModel) IsLoading() bool {
+	return m.loading
+}

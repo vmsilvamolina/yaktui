@@ -1766,7 +1766,7 @@ func (m Model) renderContent() string {
 		}
 	default:
 		if m.backend == BackendDocker {
-			content, count = m.renderContentDocker()
+			content, count = m.renderListContent()
 			if m.filterQuery != "" {
 				title = fmt.Sprintf("%s (%d) /%s", m.resourceLabel(m.currentResource), count, m.filterQuery)
 			} else {
@@ -1774,7 +1774,7 @@ func (m Model) renderContent() string {
 			}
 			break
 		}
-		content, count = m.renderContentK8s()
+		content, count = m.renderListContent()
 		// Build title with namespace info, count, and active filter
 		nsInfo := ""
 		if m.showAllNamespaces {
@@ -1805,48 +1805,92 @@ func (m Model) renderContent() string {
 	return RenderPanelWithTitle(title, content, contentWidth, contentHeight, focused)
 }
 
-func (m Model) renderContentK8s() (string, int) {
-	switch m.currentResource {
-	case ResourcePods:
-		return m.podsView.View(), m.podsView.Count()
-	case ResourceDeployments:
-		return m.deploymentsView.View(), m.deploymentsView.Count()
-	case ResourceServices:
-		return m.servicesView.View(), m.servicesView.Count()
-	case ResourceConfigMaps:
-		return m.configmapsView.View(), m.configmapsView.Count()
-	case ResourceSecrets:
-		return m.secretsView.View(), m.secretsView.Count()
-	case ResourceNamespaces:
-		return m.namespacesView.View(), m.namespacesView.Count()
-	case ResourceNodes:
-		return m.nodesView.View(), m.nodesView.Count()
-	case ResourceStatefulSets:
-		return m.statefulSetsView.View(), m.statefulSetsView.Count()
-	case ResourceDaemonSets:
-		return m.daemonSetsView.View(), m.daemonSetsView.Count()
-	case ResourceEvents:
-		return m.eventsView.View(), m.eventsView.Count()
-	default:
-		if am, ok := m.addonByType[m.currentResource]; ok {
-			return am.View(), am.Count()
-		}
-	}
-	return "", 0
+// listView is the contract every resource list sub-model satisfies.
+type listView interface {
+	View() string
+	Count() int
+	IsLoading() bool
 }
 
-func (m Model) renderContentDocker() (string, int) {
-	switch m.currentResource {
-	case ResourceContainers:
-		return m.containersView.View(), m.containersView.Count()
-	case ResourceImages:
-		return m.imagesView.View(), m.imagesView.Count()
-	case ResourceVolumes:
-		return m.volumesView.View(), m.volumesView.Count()
-	case ResourceNetworks:
-		return m.networksView.View(), m.networksView.Count()
+// currentListView returns the list sub-model for the active resource, or nil.
+func (m Model) currentListView() listView {
+	if m.backend == BackendDocker {
+		switch m.currentResource {
+		case ResourceContainers:
+			return m.containersView
+		case ResourceImages:
+			return m.imagesView
+		case ResourceVolumes:
+			return m.volumesView
+		case ResourceNetworks:
+			return m.networksView
+		}
+		return nil
 	}
-	return "", 0
+	switch m.currentResource {
+	case ResourcePods:
+		return m.podsView
+	case ResourceDeployments:
+		return m.deploymentsView
+	case ResourceServices:
+		return m.servicesView
+	case ResourceConfigMaps:
+		return m.configmapsView
+	case ResourceSecrets:
+		return m.secretsView
+	case ResourceNamespaces:
+		return m.namespacesView
+	case ResourceNodes:
+		return m.nodesView
+	case ResourceStatefulSets:
+		return m.statefulSetsView
+	case ResourceDaemonSets:
+		return m.daemonSetsView
+	case ResourceEvents:
+		return m.eventsView
+	}
+	if am, ok := m.addonByType[m.currentResource]; ok {
+		return am
+	}
+	return nil
+}
+
+// renderListContent renders the active list view, replacing an empty table
+// with a hint on how to find resources.
+func (m Model) renderListContent() (string, int) {
+	lv := m.currentListView()
+	if lv == nil {
+		return "", 0
+	}
+	count := lv.Count()
+	if lv.IsLoading() || count > 0 {
+		return lv.View(), count
+	}
+	return "\n  " + lipgloss.NewStyle().Foreground(ColorMuted).Render(m.emptyStateMessage()), 0
+}
+
+// emptyStateMessage explains why the list is empty and what to try next.
+func (m Model) emptyStateMessage() string {
+	label := m.resourceLabel(m.currentResource)
+	if m.filterQuery != "" {
+		return fmt.Sprintf("No %s match /%s — press esc to clear the filter", label, m.filterQuery)
+	}
+	if m.backend == BackendKubernetes && !m.showAllNamespaces && m.resourceNamespaced(m.currentResource) {
+		return fmt.Sprintf("No %s found in namespace %s — press 'a' for all namespaces", label, m.client.Namespace())
+	}
+	return fmt.Sprintf("No %s found", label)
+}
+
+// resourceNamespaced reports whether a Kubernetes resource lives in namespaces.
+func (m Model) resourceNamespaced(r ResourceType) bool {
+	switch r {
+	case ResourceNodes, ResourceNamespaces:
+		return false
+	}
+	if am, ok := m.addonByType[r]; ok {
+		return am.Namespaced()
+	}
+	return true
 }
 
 func (m Model) renderConnectingView(header string) string {

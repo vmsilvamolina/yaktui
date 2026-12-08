@@ -246,3 +246,8 @@ func formatServicePorts(ports []corev1.ServicePort) string {
 type ServicesMsg struct {
 	Services []corev1.Service
 }
+
+// IsLoading reports whether the first fetch has not completed yet.
+func (m *ServicesModel) IsLoading() bool {
+	return m.loading
+}

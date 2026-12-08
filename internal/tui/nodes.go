@@ -190,3 +190,8 @@ func nodeRoles(node corev1.Node) string {
 type NodesMsg struct {
 	Nodes []corev1.Node
 }
+
+// IsLoading reports whether the first fetch has not completed yet.
+func (m *NodesModel) IsLoading() bool {
+	return m.loading
+}

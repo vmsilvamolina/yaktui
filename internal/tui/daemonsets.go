@@ -221,3 +221,8 @@ type DaemonSetsMsg struct {
 type DaemonSetsAllNSMsg struct {
 	DaemonSets []appsv1.DaemonSet
 }
+
+// IsLoading reports whether the first fetch has not completed yet.
+func (m *DaemonSetsModel) IsLoading() bool {
+	return m.loading
+}

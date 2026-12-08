@@ -177,3 +177,8 @@ func (m *NamespacesModel) updateTable() {
 type NamespacesMsg struct {
 	Namespaces []corev1.Namespace
 }
+
+// IsLoading reports whether the first fetch has not completed yet.
+func (m *NamespacesModel) IsLoading() bool {
+	return m.loading
+}
