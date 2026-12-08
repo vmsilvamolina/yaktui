@@ -95,10 +95,13 @@ func (m *LogsModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case LogsMsg:
+		// Only stick to the bottom if the user hasn't scrolled away (e.g. with
+		// ctrl+u); otherwise each poll would yank them back to the end.
+		stick := m.loading || m.viewport.AtBottom()
 		m.logs = msg.Logs
 		m.loading = false
 		m.viewport.SetContent(m.formatLogs(msg.Logs))
-		if m.following {
+		if m.following && stick {
 			m.viewport.GotoBottom()
 		}
 		// Schedule next fetch if following

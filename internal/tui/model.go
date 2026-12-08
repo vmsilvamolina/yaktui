@@ -2236,6 +2236,11 @@ func (m Model) renderHelpOverlay() string {
 			{"enter", "select / confirm"},
 			{"esc", "back / cancel"},
 		}},
+		{"Logs / YAML", []row{
+			{"ctrl+d/u", "half page down / up"},
+			{"g/G", "top / bottom"},
+			{"f", "toggle follow (logs)"},
+		}},
 		{"Resource actions", []row{
 			{"l", "pod/container logs"},
 			{"s", "shell (pods/containers)"},
