@@ -194,9 +194,12 @@ func (c *Client) ListServices(ctx context.Context) ([]corev1.Service, error) {
 	return list.Items, nil
 }
 
-// DeletePod deletes a pod
-func (c *Client) DeletePod(ctx context.Context, name string) error {
-	return c.clientset.CoreV1().Pods(c.namespace).Delete(ctx, name, metav1.DeleteOptions{})
+// DeletePod deletes a pod. namespace is explicit so it works from the
+// all-namespaces view. GracePeriodSeconds is left unset on purpose: the API
+// server then honours the pod's own terminationGracePeriodSeconds, same as
+// kubectl delete pod.
+func (c *Client) DeletePod(ctx context.Context, namespace, name string) error {
+	return c.clientset.CoreV1().Pods(namespace).Delete(ctx, name, metav1.DeleteOptions{})
 }
 
 // ListDeployments returns deployments in the current namespace

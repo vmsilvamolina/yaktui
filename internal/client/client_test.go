@@ -164,19 +164,52 @@ func TestListAndGetPods(t *testing.T) {
 	}
 }
 
-func TestDeletePod(t *testing.T) {
+func TestDeletePodUsesGivenNamespace(t *testing.T) {
 	c, fakeClientset := newTestClient()
-	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "pod-a", Namespace: "default"}}
-	if _, err := fakeClientset.CoreV1().Pods("default").Create(context.Background(), pod, metav1.CreateOptions{}); err != nil {
+	ctx := context.Background()
+	for _, ns := range []string{"default", "staging"} {
+		pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "redis-0", Namespace: ns}}
+		if _, err := fakeClientset.CoreV1().Pods(ns).Create(ctx, pod, metav1.CreateOptions{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Client namespace is "default"; deleting staging/redis-0 must not touch default/redis-0.
+	if err := c.DeletePod(ctx, "staging", "redis-0"); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := c.DeletePod(context.Background(), "pod-a"); err != nil {
+	if _, err := fakeClientset.CoreV1().Pods("staging").Get(ctx, "redis-0", metav1.GetOptions{}); err == nil {
+		t.Fatal("expected staging/redis-0 to be deleted")
+	}
+	if _, err := fakeClientset.CoreV1().Pods("default").Get(ctx, "redis-0", metav1.GetOptions{}); err != nil {
+		t.Fatalf("expected default/redis-0 to survive, got %v", err)
+	}
+}
+
+func TestDeletePodLeavesGracePeriodToPodSpec(t *testing.T) {
+	c, fakeClientset := newTestClient()
+	ctx := context.Background()
+	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "db-0", Namespace: "default"}}
+	if _, err := fakeClientset.CoreV1().Pods("default").Create(ctx, pod, metav1.CreateOptions{}); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := c.GetPod(context.Background(), "pod-a"); err == nil {
-		t.Fatal("expected pod to be deleted")
+	var opts *metav1.DeleteOptions
+	fakeClientset.PrependReactor("delete", "pods", func(action k8stesting.Action) (bool, runtime.Object, error) {
+		o := action.(k8stesting.DeleteActionImpl).DeleteOptions
+		opts = &o
+		return false, nil, nil
+	})
+
+	if err := c.DeletePod(ctx, "default", "db-0"); err != nil {
+		t.Fatal(err)
+	}
+	if opts == nil {
+		t.Fatal("expected delete action to be recorded")
+	}
+	if opts.GracePeriodSeconds != nil {
+		t.Fatalf("expected GracePeriodSeconds unset so the pod's terminationGracePeriodSeconds applies, got %d", *opts.GracePeriodSeconds)
 	}
 }
 
