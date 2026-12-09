@@ -180,9 +180,10 @@ type Model struct {
 
 	// Delete confirmation
 	confirmDelete       bool
-	confirmDeleteTarget string
-	confirmDeleteKind   string // "pod" | "container"
-	confirmDeleteLabel  string // display text (may differ from confirmDeleteTarget, e.g. container name vs ID)
+	confirmDeleteTarget    string
+	confirmDeleteNamespace string // pods only: namespace of confirmDeleteTarget
+	confirmDeleteKind      string // "pod" | "container"
+	confirmDeleteLabel     string // display text, e.g. "ns/pod" or container name (target may be an ID)
 
 	// Search/filter
 	filterMode  bool
@@ -422,16 +423,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.confirmDelete {
 			switch msg.String() {
 			case "y", "Y":
-				m.confirmDelete = false
-				if m.confirmDeleteKind == "container" {
-					return m, m.removeContainer(m.confirmDeleteTarget, m.confirmDeleteLabel)
+				kind, target, ns, label := m.confirmDeleteKind, m.confirmDeleteTarget, m.confirmDeleteNamespace, m.confirmDeleteLabel
+				m.clearDeleteConfirm()
+				if kind == "container" {
+					return m, m.removeContainer(target, label)
 				}
-				return m, m.deletePod(m.confirmDeleteTarget)
+				return m, m.deletePod(ns, target)
 			case "n", "N", "esc":
-				m.confirmDelete = false
-				m.confirmDeleteTarget = ""
-				m.confirmDeleteLabel = ""
-				m.confirmDeleteKind = ""
+				m.clearDeleteConfirm()
 			}
 			return m, nil
 		}
@@ -1162,7 +1161,10 @@ func (m Model) updateContentK8s(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if key.Matches(msg, m.keys.Delete) {
 			if pod := m.podsView.GetSelectedPod(); pod != nil {
 				m.confirmDelete = true
+				m.confirmDeleteKind = "pod"
 				m.confirmDeleteTarget = pod.Name
+				m.confirmDeleteNamespace = pod.Namespace
+				m.confirmDeleteLabel = pod.Namespace + "/" + pod.Name
 				return m, nil
 			}
 		}
@@ -1937,11 +1939,10 @@ func (m Model) renderStatusBar() string {
 
 	if m.confirmDelete {
 		label := "Delete pod"
-		display := m.confirmDeleteTarget
 		if m.confirmDeleteKind == "container" {
 			label = "Remove container"
-			display = m.confirmDeleteLabel
 		}
+		display := m.confirmDeleteLabel
 		warning := lipgloss.NewStyle().Foreground(ColorError).Background(lipgloss.Color("#1a1a1a")).Bold(true).Render(label)
 		name := lipgloss.NewStyle().Foreground(ColorWarning).Background(lipgloss.Color("#1a1a1a")).Bold(true).Render(display)
 		confirm := StatusKeyStyle.Render("y") + StatusDescStyle.Render(" confirm")
@@ -2045,12 +2046,23 @@ func (m Model) renderStatusBar() string {
 	return StatusBarStyle.Width(m.width).Render(help)
 }
 
-func (m Model) deletePod(name string) tea.Cmd {
+// clearDeleteConfirm closes the delete modal and resets its target so a
+// later confirmation can't reuse a stale kind (e.g. "container" after
+// switching back to Kubernetes mode).
+func (m *Model) clearDeleteConfirm() {
+	m.confirmDelete = false
+	m.confirmDeleteKind = ""
+	m.confirmDeleteTarget = ""
+	m.confirmDeleteNamespace = ""
+	m.confirmDeleteLabel = ""
+}
+
+func (m Model) deletePod(namespace, name string) tea.Cmd {
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		err := m.client.DeletePod(ctx, name)
-		return DeletePodResultMsg{Name: name, Err: err}
+		err := m.client.DeletePod(ctx, namespace, name)
+		return DeletePodResultMsg{Name: namespace + "/" + name, Err: err}
 	}
 }
 
