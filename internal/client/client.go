@@ -344,20 +344,42 @@ func (c *Client) ListAllDaemonSets(ctx context.Context) ([]appsv1.DaemonSet, err
 
 // ListEvents returns events in the current namespace
 func (c *Client) ListEvents(ctx context.Context) ([]corev1.Event, error) {
-	list, err := c.clientset.CoreV1().Events(c.namespace).List(ctx, metav1.ListOptions{})
-	if err != nil {
-		return nil, err
-	}
-	return list.Items, nil
+	return c.listEventsPaged(ctx, c.namespace)
 }
 
 // ListAllEvents returns events in all namespaces
 func (c *Client) ListAllEvents(ctx context.Context) ([]corev1.Event, error) {
-	list, err := c.clientset.CoreV1().Events("").List(ctx, metav1.ListOptions{})
-	if err != nil {
-		return nil, err
+	return c.listEventsPaged(ctx, "")
+}
+
+// eventsPageSize bounds each events List request. Busy clusters can hold
+// thousands of events, so they are fetched in pages rather than one response.
+const eventsPageSize = 500
+
+// listEventsPaged lists all events in namespace ("" = all) page by page. A
+// plain Limit is not enough: the API returns items in storage-key order, not
+// by time, so a single capped page could drop the most recent events.
+// Callers sort by time and trim.
+func (c *Client) listEventsPaged(ctx context.Context, namespace string) ([]corev1.Event, error) {
+	return collectEventPages(ctx, c.clientset.CoreV1().Events(namespace).List)
+}
+
+// collectEventPages calls list with eventsPageSize-sized pages, following
+// continue tokens until the last page.
+func collectEventPages(ctx context.Context, list func(context.Context, metav1.ListOptions) (*corev1.EventList, error)) ([]corev1.Event, error) {
+	var items []corev1.Event
+	opts := metav1.ListOptions{Limit: eventsPageSize}
+	for {
+		page, err := list(ctx, opts)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, page.Items...)
+		if page.Continue == "" {
+			return items, nil
+		}
+		opts.Continue = page.Continue
 	}
-	return list.Items, nil
 }
 
 // DetectAPIGroups returns the set of API group names registered on the

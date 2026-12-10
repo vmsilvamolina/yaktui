@@ -768,3 +768,41 @@ func TestNewInvalidKubeconfig(t *testing.T) {
 		t.Fatal("expected error for nonexistent kubeconfig")
 	}
 }
+
+func TestCollectEventPagesFollowsContinue(t *testing.T) {
+	var calls []metav1.ListOptions
+	list := func(_ context.Context, opts metav1.ListOptions) (*corev1.EventList, error) {
+		calls = append(calls, opts)
+		if opts.Continue == "" {
+			page := &corev1.EventList{Items: []corev1.Event{{ObjectMeta: metav1.ObjectMeta{Name: "ev-1"}}}}
+			page.Continue = "page-2"
+			return page, nil
+		}
+		return &corev1.EventList{Items: []corev1.Event{{ObjectMeta: metav1.ObjectMeta{Name: "ev-2"}}}}, nil
+	}
+
+	evs, err := collectEventPages(context.Background(), list)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(evs) != 2 {
+		t.Fatalf("expected events from both pages, got %d", len(evs))
+	}
+	if len(calls) != 2 || calls[1].Continue != "page-2" {
+		t.Fatalf("expected a second request with the continue token, got %+v", calls)
+	}
+	for _, o := range calls {
+		if o.Limit != eventsPageSize {
+			t.Fatalf("expected page size %d, got %d", eventsPageSize, o.Limit)
+		}
+	}
+}
+
+func TestCollectEventPagesReturnsError(t *testing.T) {
+	boom := errors.New("boom")
+	list := func(context.Context, metav1.ListOptions) (*corev1.EventList, error) { return nil, boom }
+
+	if _, err := collectEventPages(context.Background(), list); !errors.Is(err, boom) {
+		t.Fatalf("expected list error to propagate, got %v", err)
+	}
+}
