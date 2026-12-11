@@ -193,8 +193,7 @@ func (m *EventsModel) fetchEvents() tea.Msg {
 		return ErrorMsg{Err: err}
 	}
 
-	sortEvents(events)
-	return EventsMsg{Events: events}
+	return EventsMsg{Events: newestEvents(events)}
 }
 
 func (m *EventsModel) fetchEventsAllNS() tea.Msg {
@@ -206,8 +205,7 @@ func (m *EventsModel) fetchEventsAllNS() tea.Msg {
 		return ErrorMsg{Err: err}
 	}
 
-	sortEvents(events)
-	return EventsAllNSMsg{Events: events}
+	return EventsAllNSMsg{Events: newestEvents(events)}
 }
 
 func (m *EventsModel) updateTable() {
@@ -228,7 +226,7 @@ func (m *EventsModel) updateTable() {
 			ev.Reason,
 			objRef,
 			ev.Namespace,
-			fmt.Sprintf("%d", ev.Count),
+			fmt.Sprintf("%d", eventCount(ev)),
 			msg,
 		})
 	}
@@ -237,19 +235,55 @@ func (m *EventsModel) updateTable() {
 	m.table.SetRows(rows)
 }
 
+// maxEvents caps how many events the view keeps; only the newest are shown.
+const maxEvents = 500
+
+// newestEvents sorts events newest first and keeps at most maxEvents.
+func newestEvents(events []corev1.Event) []corev1.Event {
+	sortEvents(events)
+	if len(events) > maxEvents {
+		events = events[:maxEvents]
+	}
+	return events
+}
+
 func sortEvents(events []corev1.Event) {
-	sort.Slice(events, func(i, j int) bool {
-		ti := events[i].LastTimestamp.Time
-		tj := events[j].LastTimestamp.Time
-		return ti.After(tj)
+	sort.SliceStable(events, func(i, j int) bool {
+		return eventTime(events[i]).After(eventTime(events[j]))
 	})
 }
 
-func eventAge(ev corev1.Event) string {
-	t := ev.LastTimestamp.Time
-	if t.IsZero() {
-		t = ev.FirstTimestamp.Time
+// eventTime returns when an event was last seen. Events written through
+// events.k8s.io/v1 (most modern controllers) leave LastTimestamp empty and
+// use Series.LastObservedTime or EventTime instead.
+func eventTime(ev corev1.Event) time.Time {
+	switch {
+	case !ev.LastTimestamp.IsZero():
+		return ev.LastTimestamp.Time
+	case ev.Series != nil && !ev.Series.LastObservedTime.IsZero():
+		return ev.Series.LastObservedTime.Time
+	case !ev.EventTime.IsZero():
+		return ev.EventTime.Time
+	case !ev.FirstTimestamp.IsZero():
+		return ev.FirstTimestamp.Time
 	}
+	return ev.CreationTimestamp.Time
+}
+
+// eventCount returns how many times an event occurred, falling back to the
+// events.k8s.io/v1 Series count (Count is 0 for those events).
+func eventCount(ev corev1.Event) int32 {
+	if ev.Count > 0 {
+		return ev.Count
+	}
+	if ev.Series != nil && ev.Series.Count > 0 {
+		return ev.Series.Count
+	}
+	return 1
+}
+
+func eventAge(ev corev1.Event) string {
+	t := eventTime(ev)
 	if t.IsZero() {
 		return "?"
 	}
