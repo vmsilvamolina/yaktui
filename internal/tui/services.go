@@ -202,7 +202,7 @@ func (m *ServicesModel) fetchServices() tea.Msg {
 	}
 
 	if err != nil {
-		return ErrorMsg{Err: err}
+		return ErrorMsg{Err: err, Scoped: true, Resource: ResourceServices}
 	}
 
 	return ServicesMsg{Services: services}

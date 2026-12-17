@@ -142,7 +142,7 @@ func (m *ContainersModel) fetchContainers() tea.Msg {
 
 	containers, err := m.client.ListContainers(ctx, true)
 	if err != nil {
-		return ErrorMsg{Err: err}
+		return ErrorMsg{Err: err, Scoped: true, Resource: ResourceContainers}
 	}
 
 	return ContainersMsg{Containers: containers}

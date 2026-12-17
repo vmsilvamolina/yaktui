@@ -190,7 +190,7 @@ func (m *EventsModel) fetchEvents() tea.Msg {
 	}
 
 	if err != nil {
-		return ErrorMsg{Err: err}
+		return ErrorMsg{Err: err, Scoped: true, Resource: ResourceEvents}
 	}
 
 	return EventsMsg{Events: newestEvents(events)}

@@ -200,7 +200,7 @@ func (m *SecretsModel) fetchSecrets() tea.Msg {
 	}
 
 	if err != nil {
-		return ErrorMsg{Err: err}
+		return ErrorMsg{Err: err, Scoped: true, Resource: ResourceSecrets}
 	}
 
 	return SecretsMsg{Secrets: secrets}

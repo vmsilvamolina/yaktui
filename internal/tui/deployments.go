@@ -202,7 +202,7 @@ func (m *DeploymentsModel) fetchDeployments() tea.Msg {
 	}
 
 	if err != nil {
-		return ErrorMsg{Err: err}
+		return ErrorMsg{Err: err, Scoped: true, Resource: ResourceDeployments}
 	}
 
 	return DeploymentsMsg{Deployments: deployments}
