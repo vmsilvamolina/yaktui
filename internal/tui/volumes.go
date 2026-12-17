@@ -121,7 +121,7 @@ func (m *VolumesModel) fetchVolumes() tea.Msg {
 
 	volumes, err := m.client.ListVolumes(ctx)
 	if err != nil {
-		return ErrorMsg{Err: err}
+		return ErrorMsg{Err: err, Scoped: true, Resource: ResourceVolumes}
 	}
 
 	return VolumesMsg{Volumes: volumes}

@@ -148,7 +148,7 @@ func (m *NamespacesModel) fetchNamespaces() tea.Msg {
 
 	namespaces, err := m.client.ListNamespaces(ctx)
 	if err != nil {
-		return ErrorMsg{Err: err}
+		return ErrorMsg{Err: err, Scoped: true, Resource: ResourceNamespaces}
 	}
 
 	return NamespacesMsg{Namespaces: namespaces}

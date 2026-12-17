@@ -138,7 +138,7 @@ func (m *ImagesModel) fetchImages() tea.Msg {
 
 	images, err := m.client.ListImages(ctx)
 	if err != nil {
-		return ErrorMsg{Err: err}
+		return ErrorMsg{Err: err, Scoped: true, Resource: ResourceImages}
 	}
 
 	return ImagesMsg{Images: images}

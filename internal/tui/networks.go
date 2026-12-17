@@ -123,7 +123,7 @@ func (m *NetworksModel) fetchNetworks() tea.Msg {
 
 	networks, err := m.client.ListNetworks(ctx)
 	if err != nil {
-		return ErrorMsg{Err: err}
+		return ErrorMsg{Err: err, Scoped: true, Resource: ResourceNetworks}
 	}
 
 	return NetworksMsg{Networks: networks}
