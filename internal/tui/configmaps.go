@@ -198,7 +198,7 @@ func (m *ConfigMapsModel) fetchConfigMaps() tea.Msg {
 	}
 
 	if err != nil {
-		return ErrorMsg{Err: err}
+		return ErrorMsg{Err: err, Scoped: true, Resource: ResourceConfigMaps}
 	}
 
 	return ConfigMapsMsg{ConfigMaps: configmaps}

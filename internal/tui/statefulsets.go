@@ -170,7 +170,7 @@ func (m *StatefulSetsModel) fetchStatefulSets() tea.Msg {
 	}
 
 	if err != nil {
-		return ErrorMsg{Err: err}
+		return ErrorMsg{Err: err, Scoped: true, Resource: ResourceStatefulSets}
 	}
 
 	return StatefulSetsMsg{StatefulSets: sets}

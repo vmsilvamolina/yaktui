@@ -134,7 +134,7 @@ func (m *NodesModel) fetchNodes() tea.Msg {
 
 	nodes, err := m.client.ListNodes(ctx)
 	if err != nil {
-		return ErrorMsg{Err: err}
+		return ErrorMsg{Err: err, Scoped: true, Resource: ResourceNodes}
 	}
 
 	return NodesMsg{Nodes: nodes}

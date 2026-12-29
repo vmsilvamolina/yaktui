@@ -179,7 +179,7 @@ type Model struct {
 	describeView      *DescribeModel
 
 	// Delete confirmation
-	confirmDelete       bool
+	confirmDelete          bool
 	confirmDeleteTarget    string
 	confirmDeleteNamespace string // pods only: namespace of confirmDeleteTarget
 	confirmDeleteKind      string // "pod" | "container"
@@ -206,6 +206,9 @@ type Model struct {
 	// Status
 	statusMessage string
 	err           error
+	// listErrors holds the last fetch error per list, shown while that list
+	// has never loaded. Cleared on manual refresh and context switch.
+	listErrors map[ResourceType]error
 }
 
 type commandMatch struct {
@@ -294,6 +297,7 @@ func NewModel(c *client.Client, kubeconfig string, activeAddons []addons.Definit
 	}
 
 	return Model{
+		listErrors:       map[ResourceType]error{},
 		client:           c,
 		keys:             DefaultKeyMap,
 		kubeconfig:       kubeconfig,
@@ -582,6 +586,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		// Manual refresh of the active resource view (the auto-tick is 30s)
 		if key.Matches(msg, m.keys.Refresh) && m.currentView == ViewList {
+			delete(m.listErrors, m.currentResource)
 			newModel, cmd := m.refreshCurrentView()
 			m = newModel.(Model)
 			m.statusMessage = "refreshing " + m.resourceLabel(m.currentResource)
@@ -806,6 +811,17 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case ErrorMsg:
 		m.err = msg.Err
 		m.statusMessage = "Error: " + msg.Err.Error()
+		if msg.Scoped {
+			r := msg.Resource
+			if msg.Addon != "" {
+				rt, ok := m.addonByName[msg.Addon]
+				if !ok {
+					return m, clearStatusCmd()
+				}
+				r = rt
+			}
+			m.listErrors[r] = msg.Err
+		}
 		return m, clearStatusCmd()
 
 	case ExecFinishedMsg:
@@ -857,6 +873,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.client = msg.NewClient
 		m.clusterInfo = msg.NewClient.GetClusterInfo()
+		m.listErrors = map[ResourceType]error{}
 		m.contextMode = false
 		m.contexts = nil
 		m.showAllNamespaces = false
@@ -1865,10 +1882,27 @@ func (m Model) renderListContent() (string, int) {
 		return "", 0
 	}
 	count := lv.Count()
-	if lv.IsLoading() || count > 0 {
+	if lv.IsLoading() {
+		// Still waiting for the first successful fetch: if it failed, say so
+		// instead of showing "Loading..." forever.
+		if err := m.listErrors[m.currentResource]; err != nil {
+			return m.renderListError(err), 0
+		}
+		return lv.View(), count
+	}
+	if count > 0 {
 		return lv.View(), count
 	}
 	return "\n  " + lipgloss.NewStyle().Foreground(ColorMuted).Render(m.emptyStateMessage()), 0
+}
+
+// renderListError shows why the active list could not be loaded.
+func (m Model) renderListError(err error) string {
+	title := lipgloss.NewStyle().Foreground(ColorError).Bold(true).
+		Render("Failed to load " + m.resourceLabel(m.currentResource))
+	detail := lipgloss.NewStyle().Foreground(ColorText).Render(err.Error())
+	hint := lipgloss.NewStyle().Foreground(ColorMuted).Render("press 'r' to retry")
+	return "\n  " + title + "\n\n  " + detail + "\n\n  " + hint
 }
 
 // emptyStateMessage explains why the list is empty and what to try next.
@@ -2299,7 +2333,17 @@ func clearStatusCmd() tea.Cmd {
 // Message types
 type TickMsg struct{}
 type ClearStatusMsg struct{}
-type ErrorMsg struct{ Err error }
+
+// ErrorMsg reports a failed fetch. Scoped errors name the list that failed
+// (Resource, or Addon for addon lists) so its view can show the error instead
+// of loading forever. Background all-namespaces preloads send unscoped
+// errors: they must not mark the visible list as failed.
+type ErrorMsg struct {
+	Err      error
+	Scoped   bool
+	Resource ResourceType
+	Addon    string
+}
 type AllNamespacesToggleMsg struct{}
 type ExecFinishedMsg struct{ Err error }
 type DeletePodResultMsg struct {

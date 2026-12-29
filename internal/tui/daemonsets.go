@@ -174,7 +174,7 @@ func (m *DaemonSetsModel) fetchDaemonSets() tea.Msg {
 	}
 
 	if err != nil {
-		return ErrorMsg{Err: err}
+		return ErrorMsg{Err: err, Scoped: true, Resource: ResourceDaemonSets}
 	}
 
 	return DaemonSetsMsg{DaemonSets: sets}

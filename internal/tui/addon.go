@@ -237,7 +237,7 @@ func (m *AddonModel) fetch() tea.Msg {
 
 	items, err := m.fetchItems(ctx, m.showAllNamespaces)
 	if err != nil {
-		return ErrorMsg{Err: err}
+		return ErrorMsg{Err: err, Scoped: true, Addon: m.def.Name}
 	}
 	return AddonMsg{Name: m.def.Name, Items: items}
 }
