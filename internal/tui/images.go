@@ -47,7 +47,7 @@ func NewImagesModel(c *dockerclient.Client) *ImagesModel {
 		table.WithFocused(true),
 		table.WithHeight(10),
 	)
-	t.SetStyles(podTableStylesNormal())
+	t.SetStyles(tableStylesNormal())
 
 	return &ImagesModel{client: c, table: t, loading: true}
 }

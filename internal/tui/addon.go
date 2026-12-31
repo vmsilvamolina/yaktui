@@ -7,7 +7,6 @@ import (
 
 	"github.com/charmbracelet/bubbles/table"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/vmsilvamolina/yaktui/internal/addons"
 	"github.com/vmsilvamolina/yaktui/internal/client"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -32,22 +31,6 @@ type AddonModel struct {
 	itemsAllNS        []unstructured.Unstructured
 	itemsSingleNS     []unstructured.Unstructured
 	cacheNS           string
-}
-
-func addonTableStylesNormal() table.Styles {
-	s := table.DefaultStyles()
-	s.Header = s.Header.
-		MarginTop(1).
-		BorderStyle(lipgloss.NormalBorder()).
-		BorderForeground(ColorBorder).
-		BorderBottom(true).
-		Bold(true).
-		Foreground(ColorAccent)
-	s.Selected = s.Selected.
-		Foreground(ColorText).
-		Background(lipgloss.Color("#005F87")).
-		Bold(true)
-	return s
 }
 
 func addonColumnHeaders(def addons.Definition) []string {
@@ -76,7 +59,7 @@ func NewAddonModel(def addons.Definition, c *client.Client) *AddonModel {
 		table.WithFocused(true),
 		table.WithHeight(10),
 	)
-	t.SetStyles(addonTableStylesNormal())
+	t.SetStyles(tableStylesNormal())
 
 	return &AddonModel{
 		def:     def,

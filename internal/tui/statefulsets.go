@@ -8,7 +8,6 @@ import (
 
 	"github.com/charmbracelet/bubbles/table"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/vmsilvamolina/yaktui/internal/client"
 	appsv1 "k8s.io/api/apps/v1"
 )
@@ -42,19 +41,7 @@ func NewStatefulSetsModel(c *client.Client) *StatefulSetsModel {
 		table.WithHeight(10),
 	)
 
-	s := table.DefaultStyles()
-	s.Header = s.Header.
-		MarginTop(1).
-		BorderStyle(lipgloss.NormalBorder()).
-		BorderForeground(ColorBorder).
-		BorderBottom(true).
-		Bold(true).
-		Foreground(ColorAccent)
-	s.Selected = s.Selected.
-		Foreground(ColorText).
-		Background(lipgloss.Color("#005F87")).
-		Bold(true)
-	t.SetStyles(s)
+	t.SetStyles(tableStylesNormal())
 
 	return &StatefulSetsModel{
 		client:  c,

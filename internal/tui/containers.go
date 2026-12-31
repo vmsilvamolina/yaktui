@@ -39,7 +39,7 @@ func NewContainersModel(c *dockerclient.Client) *ContainersModel {
 		table.WithFocused(true),
 		table.WithHeight(10),
 	)
-	t.SetStyles(podTableStylesNormal())
+	t.SetStyles(tableStylesNormal())
 
 	return &ContainersModel{client: c, table: t, loading: true}
 }
@@ -93,13 +93,13 @@ func (m *ContainersModel) View() string {
 		status := row[2]
 		switch {
 		case strings.HasPrefix(status, "Up"):
-			m.table.SetStyles(podTableStylesNormal())
+			m.table.SetStyles(tableStylesNormal())
 		case strings.HasPrefix(status, "Exited (0)"):
-			m.table.SetStyles(podTableStylesWarning())
+			m.table.SetStyles(tableStylesWarning())
 		case strings.HasPrefix(status, "Exited"):
-			m.table.SetStyles(podTableStylesError())
+			m.table.SetStyles(tableStylesError())
 		default:
-			m.table.SetStyles(podTableStylesWarning())
+			m.table.SetStyles(tableStylesWarning())
 		}
 	}
 

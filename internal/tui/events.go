@@ -9,7 +9,6 @@ import (
 
 	"github.com/charmbracelet/bubbles/table"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/vmsilvamolina/yaktui/internal/client"
 	corev1 "k8s.io/api/core/v1"
 )
@@ -29,38 +28,6 @@ type EventsModel struct {
 	cacheNS           string
 }
 
-func eventTableStylesNormal() table.Styles {
-	s := table.DefaultStyles()
-	s.Header = s.Header.
-		MarginTop(1).
-		BorderStyle(lipgloss.NormalBorder()).
-		BorderForeground(ColorBorder).
-		BorderBottom(true).
-		Bold(true).
-		Foreground(ColorAccent)
-	s.Selected = s.Selected.
-		Foreground(ColorText).
-		Background(lipgloss.Color("#005F87")).
-		Bold(true)
-	return s
-}
-
-func eventTableStylesWarning() table.Styles {
-	s := table.DefaultStyles()
-	s.Header = s.Header.
-		MarginTop(1).
-		BorderStyle(lipgloss.NormalBorder()).
-		BorderForeground(ColorBorder).
-		BorderBottom(true).
-		Bold(true).
-		Foreground(ColorAccent)
-	s.Selected = s.Selected.
-		Foreground(lipgloss.Color("#000000")).
-		Background(lipgloss.Color("#FFAF00")).
-		Bold(true)
-	return s
-}
-
 func NewEventsModel(c *client.Client) *EventsModel {
 	columns := []table.Column{
 		{Title: "AGE", Width: 6},
@@ -77,7 +44,7 @@ func NewEventsModel(c *client.Client) *EventsModel {
 		table.WithFocused(true),
 		table.WithHeight(10),
 	)
-	t.SetStyles(eventTableStylesNormal())
+	t.SetStyles(tableStylesNormal())
 
 	return &EventsModel{
 		client:  c,
@@ -160,9 +127,9 @@ func (m *EventsModel) View() string {
 
 	row := m.table.SelectedRow()
 	if len(row) > 1 && row[1] == "Warning" {
-		m.table.SetStyles(eventTableStylesWarning())
+		m.table.SetStyles(tableStylesWarning())
 	} else {
-		m.table.SetStyles(eventTableStylesNormal())
+		m.table.SetStyles(tableStylesNormal())
 	}
 
 	return m.table.View()

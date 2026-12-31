@@ -639,7 +639,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if key.Matches(msg, m.keys.Logs) || key.Matches(msg, m.keys.Enter) {
 				if pod := m.relationsView.GetSelectedPod(); pod != nil {
 					m.logsView = NewLogsModel(m.client, pod)
-					m.logsView.SetSize(m.width-27, m.height-7)
+					m.logsView.SetSize(m.contentSize())
 					m.currentView = ViewLogs
 					return m, m.logsView.Init()
 				}
@@ -685,67 +685,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.height = msg.Height
 		m.ready = true
 
-		// Update all view sizes (account for sidebar + borders + horizontal margins)
-		contentWidth := m.width - 27
-		contentHeight := m.height - 7
-
-		if m.podsView != nil {
-			m.podsView.SetSize(contentWidth, contentHeight)
-		}
-		if m.deploymentsView != nil {
-			m.deploymentsView.SetSize(contentWidth, contentHeight)
-		}
-		if m.servicesView != nil {
-			m.servicesView.SetSize(contentWidth, contentHeight)
-		}
-		if m.configmapsView != nil {
-			m.configmapsView.SetSize(contentWidth, contentHeight)
-		}
-		if m.secretsView != nil {
-			m.secretsView.SetSize(contentWidth, contentHeight)
-		}
-		if m.namespacesView != nil {
-			m.namespacesView.SetSize(contentWidth, contentHeight)
-		}
-		if m.nodesView != nil {
-			m.nodesView.SetSize(contentWidth, contentHeight)
-		}
-		if m.statefulSetsView != nil {
-			m.statefulSetsView.SetSize(contentWidth, contentHeight)
-		}
-		if m.daemonSetsView != nil {
-			m.daemonSetsView.SetSize(contentWidth, contentHeight)
-		}
-		if m.eventsView != nil {
-			m.eventsView.SetSize(contentWidth, contentHeight)
-		}
-		for _, am := range m.addonModels {
-			am.SetSize(contentWidth, contentHeight)
-		}
-		if m.containersView != nil {
-			m.containersView.SetSize(contentWidth, contentHeight)
-		}
-		if m.imagesView != nil {
-			m.imagesView.SetSize(contentWidth, contentHeight)
-		}
-		if m.volumesView != nil {
-			m.volumesView.SetSize(contentWidth, contentHeight)
-		}
-		if m.networksView != nil {
-			m.networksView.SetSize(contentWidth, contentHeight)
-		}
-		if m.relationsView != nil {
-			m.relationsView.SetSize(contentWidth, contentHeight)
-		}
-		if m.logsView != nil {
-			m.logsView.SetSize(contentWidth, contentHeight)
-		}
-		if m.containerLogsView != nil {
-			m.containerLogsView.SetSize(contentWidth, contentHeight)
-		}
-		if m.describeView != nil {
-			m.describeView.SetSize(contentWidth, contentHeight)
-		}
+		m.resizeAllViews()
 
 		return m, nil
 
@@ -892,21 +832,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.addonModels[i] = fresh
 			m.addonByType[m.addonByName[am.def.Name]] = fresh
 		}
-		contentWidth := m.width - 27
-		contentHeight := m.height - 7
-		m.podsView.SetSize(contentWidth, contentHeight)
-		m.deploymentsView.SetSize(contentWidth, contentHeight)
-		m.servicesView.SetSize(contentWidth, contentHeight)
-		m.configmapsView.SetSize(contentWidth, contentHeight)
-		m.secretsView.SetSize(contentWidth, contentHeight)
-		m.namespacesView.SetSize(contentWidth, contentHeight)
-		m.nodesView.SetSize(contentWidth, contentHeight)
-		m.statefulSetsView.SetSize(contentWidth, contentHeight)
-		m.daemonSetsView.SetSize(contentWidth, contentHeight)
-		m.eventsView.SetSize(contentWidth, contentHeight)
-		for _, am := range m.addonModels {
-			am.SetSize(contentWidth, contentHeight)
-		}
+		m.resizeAllViews()
 		m.statusMessage = "switched to context: " + m.clusterInfo.Context
 		return m, tea.Batch(m.loadAllResources(), m.fetchServerVersion, clearStatusCmd())
 	}
@@ -1050,86 +976,86 @@ func (m Model) updateContent(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		case ResourcePods:
 			if pod := m.podsView.GetSelectedPod(); pod != nil {
 				m.describeView = NewDescribeModel(pod.Name, pod)
-				m.describeView.SetSize(m.width-27, m.height-7)
+				m.describeView.SetSize(m.contentSize())
 				m.currentView = ViewDescribe
 			}
 		case ResourceDeployments:
 			if dep := m.deploymentsView.GetSelectedDeployment(); dep != nil {
 				m.describeView = NewDescribeModel(dep.Name, dep)
-				m.describeView.SetSize(m.width-27, m.height-7)
+				m.describeView.SetSize(m.contentSize())
 				m.currentView = ViewDescribe
 			}
 		case ResourceServices:
 			if svc := m.servicesView.GetSelectedService(); svc != nil {
 				m.describeView = NewDescribeModel(svc.Name, svc)
-				m.describeView.SetSize(m.width-27, m.height-7)
+				m.describeView.SetSize(m.contentSize())
 				m.currentView = ViewDescribe
 			}
 		case ResourceConfigMaps:
 			if cm := m.configmapsView.GetSelectedConfigMap(); cm != nil {
 				m.describeView = NewDescribeModel(cm.Name, cm)
-				m.describeView.SetSize(m.width-27, m.height-7)
+				m.describeView.SetSize(m.contentSize())
 				m.currentView = ViewDescribe
 			}
 		case ResourceSecrets:
 			if secret := m.secretsView.GetSelectedSecret(); secret != nil {
 				m.describeView = NewDescribeModelForSecret(secret.Name, secret)
-				m.describeView.SetSize(m.width-27, m.height-7)
+				m.describeView.SetSize(m.contentSize())
 				m.currentView = ViewDescribe
 			}
 		case ResourceNamespaces:
 			if ns := m.namespacesView.GetSelectedNamespaceObj(); ns != nil {
 				m.describeView = NewDescribeModel(ns.Name, ns)
-				m.describeView.SetSize(m.width-27, m.height-7)
+				m.describeView.SetSize(m.contentSize())
 				m.currentView = ViewDescribe
 			}
 		case ResourceNodes:
 			if node := m.nodesView.GetSelectedNode(); node != nil {
 				m.describeView = NewDescribeModel(node.Name, node)
-				m.describeView.SetSize(m.width-27, m.height-7)
+				m.describeView.SetSize(m.contentSize())
 				m.currentView = ViewDescribe
 			}
 		case ResourceStatefulSets:
 			if ss := m.statefulSetsView.GetSelectedStatefulSet(); ss != nil {
 				m.describeView = NewDescribeModel(ss.Name, ss)
-				m.describeView.SetSize(m.width-27, m.height-7)
+				m.describeView.SetSize(m.contentSize())
 				m.currentView = ViewDescribe
 			}
 		case ResourceDaemonSets:
 			if ds := m.daemonSetsView.GetSelectedDaemonSet(); ds != nil {
 				m.describeView = NewDescribeModel(ds.Name, ds)
-				m.describeView.SetSize(m.width-27, m.height-7)
+				m.describeView.SetSize(m.contentSize())
 				m.currentView = ViewDescribe
 			}
 		case ResourceContainers:
 			if c := m.containersView.GetSelectedContainer(); c != nil {
 				m.describeView = NewDescribeModel(containerDisplayName(*c), c)
-				m.describeView.SetSize(m.width-27, m.height-7)
+				m.describeView.SetSize(m.contentSize())
 				m.currentView = ViewDescribe
 			}
 		case ResourceImages:
 			if img := m.imagesView.GetSelectedImage(); img != nil {
 				m.describeView = NewDescribeModel(img.ID, img)
-				m.describeView.SetSize(m.width-27, m.height-7)
+				m.describeView.SetSize(m.contentSize())
 				m.currentView = ViewDescribe
 			}
 		case ResourceVolumes:
 			if v := m.volumesView.GetSelectedVolume(); v != nil {
 				m.describeView = NewDescribeModel(v.Name, v)
-				m.describeView.SetSize(m.width-27, m.height-7)
+				m.describeView.SetSize(m.contentSize())
 				m.currentView = ViewDescribe
 			}
 		case ResourceNetworks:
 			if n := m.networksView.GetSelectedNetwork(); n != nil {
 				m.describeView = NewDescribeModel(n.Name, n)
-				m.describeView.SetSize(m.width-27, m.height-7)
+				m.describeView.SetSize(m.contentSize())
 				m.currentView = ViewDescribe
 			}
 		default:
 			if am, ok := m.addonByType[m.currentResource]; ok {
 				if item := am.GetSelected(); item != nil {
 					m.describeView = NewDescribeModel(item.GetName(), item.Object)
-					m.describeView.SetSize(m.width-27, m.height-7)
+					m.describeView.SetSize(m.contentSize())
 					m.currentView = ViewDescribe
 				}
 			}
@@ -1150,7 +1076,7 @@ func (m Model) updateContentK8s(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if key.Matches(msg, m.keys.Enter) {
 			if pod := m.podsView.GetSelectedPod(); pod != nil {
 				m.relationsView = NewRelationsModel(m.client, pod)
-				m.relationsView.SetSize(m.width-27, m.height-7)
+				m.relationsView.SetSize(m.contentSize())
 				m.currentView = ViewRelations
 				return m, m.relationsView.Init()
 			}
@@ -1158,7 +1084,7 @@ func (m Model) updateContentK8s(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if key.Matches(msg, m.keys.Logs) {
 			if pod := m.podsView.GetSelectedPod(); pod != nil {
 				m.logsView = NewLogsModel(m.client, pod)
-				m.logsView.SetSize(m.width-27, m.height-7)
+				m.logsView.SetSize(m.contentSize())
 				m.currentView = ViewLogs
 				return m, m.logsView.Init()
 			}
@@ -1290,7 +1216,7 @@ func (m Model) updateContentDocker(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if key.Matches(msg, m.keys.Logs) {
 			if c := m.containersView.GetSelectedContainer(); c != nil {
 				m.containerLogsView = NewContainerLogsModel(m.dockerClient, c.ID, containerDisplayName(*c))
-				m.containerLogsView.SetSize(m.width-27, m.height-7)
+				m.containerLogsView.SetSize(m.contentSize())
 				m.currentView = ViewLogs
 				return m, m.containerLogsView.Init()
 			}
@@ -1824,6 +1750,51 @@ func (m Model) renderContent() string {
 	return RenderPanelWithTitle(title, content, contentWidth, contentHeight, focused)
 }
 
+// contentSize is the size available to the active view: the window minus the
+// sidebar, panel borders and margins.
+func (m Model) contentSize() (int, int) {
+	return m.width - 27, m.height - 7
+}
+
+type sizer interface{ SetSize(width, height int) }
+
+// resizeAllViews applies contentSize to every view that exists. Views are
+// created lazily (Docker models, logs, describe...), so nil ones are skipped.
+func (m *Model) resizeAllViews() {
+	w, h := m.contentSize()
+	views := []struct {
+		exists bool
+		view   sizer
+	}{
+		{m.podsView != nil, m.podsView},
+		{m.deploymentsView != nil, m.deploymentsView},
+		{m.servicesView != nil, m.servicesView},
+		{m.configmapsView != nil, m.configmapsView},
+		{m.secretsView != nil, m.secretsView},
+		{m.namespacesView != nil, m.namespacesView},
+		{m.nodesView != nil, m.nodesView},
+		{m.statefulSetsView != nil, m.statefulSetsView},
+		{m.daemonSetsView != nil, m.daemonSetsView},
+		{m.eventsView != nil, m.eventsView},
+		{m.containersView != nil, m.containersView},
+		{m.imagesView != nil, m.imagesView},
+		{m.volumesView != nil, m.volumesView},
+		{m.networksView != nil, m.networksView},
+		{m.relationsView != nil, m.relationsView},
+		{m.logsView != nil, m.logsView},
+		{m.containerLogsView != nil, m.containerLogsView},
+		{m.describeView != nil, m.describeView},
+	}
+	for _, v := range views {
+		if v.exists {
+			v.view.SetSize(w, h)
+		}
+	}
+	for _, am := range m.addonModels {
+		am.SetSize(w, h)
+	}
+}
+
 // listView is the contract every resource list sub-model satisfies.
 type listView interface {
 	View() string
@@ -2138,8 +2109,6 @@ func (m Model) handleBackendSwitched(msg BackendSwitchedMsg) (tea.Model, tea.Cmd
 	}
 
 	m.backend = msg.NewBackend
-	contentWidth := m.width - 27
-	contentHeight := m.height - 7
 
 	if msg.NewBackend == BackendDocker {
 		m.dockerClient = msg.DockerClient
@@ -2148,10 +2117,7 @@ func (m Model) handleBackendSwitched(msg BackendSwitchedMsg) (tea.Model, tea.Cmd
 		m.imagesView = NewImagesModel(m.dockerClient)
 		m.volumesView = NewVolumesModel(m.dockerClient)
 		m.networksView = NewNetworksModel(m.dockerClient)
-		m.containersView.SetSize(contentWidth, contentHeight)
-		m.imagesView.SetSize(contentWidth, contentHeight)
-		m.volumesView.SetSize(contentWidth, contentHeight)
-		m.networksView.SetSize(contentWidth, contentHeight)
+		m.resizeAllViews()
 		m.sidebarSelected = 0
 		m.currentResource = ResourceContainers
 		m.focusedPanel = ContentPanel
