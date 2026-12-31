@@ -8,7 +8,6 @@ import (
 
 	"github.com/charmbracelet/bubbles/table"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/vmsilvamolina/yaktui/internal/client"
 	corev1 "k8s.io/api/core/v1"
 )
@@ -30,55 +29,6 @@ type PodsModel struct {
 	cacheNS      string // namespace for single NS cache
 }
 
-// Table style functions for conditional formatting
-func podTableStylesNormal() table.Styles {
-	s := table.DefaultStyles()
-	s.Header = s.Header.
-		MarginTop(1).
-		BorderStyle(lipgloss.NormalBorder()).
-		BorderForeground(ColorBorder).
-		BorderBottom(true).
-		Bold(true).
-		Foreground(ColorAccent)
-	s.Selected = s.Selected.
-		Foreground(ColorText).
-		Background(lipgloss.Color("#005F87")). // Blue - Running
-		Bold(true)
-	return s
-}
-
-func podTableStylesWarning() table.Styles {
-	s := table.DefaultStyles()
-	s.Header = s.Header.
-		MarginTop(1).
-		BorderStyle(lipgloss.NormalBorder()).
-		BorderForeground(ColorBorder).
-		BorderBottom(true).
-		Bold(true).
-		Foreground(ColorAccent)
-	s.Selected = s.Selected.
-		Foreground(lipgloss.Color("#000000")).
-		Background(lipgloss.Color("#FFAF00")). // Yellow/Orange - Pending/Other
-		Bold(true)
-	return s
-}
-
-func podTableStylesError() table.Styles {
-	s := table.DefaultStyles()
-	s.Header = s.Header.
-		MarginTop(1).
-		BorderStyle(lipgloss.NormalBorder()).
-		BorderForeground(ColorBorder).
-		BorderBottom(true).
-		Bold(true).
-		Foreground(ColorAccent)
-	s.Selected = s.Selected.
-		Foreground(lipgloss.Color("#FFFFFF")).
-		Background(lipgloss.Color("#AF0000")). // Red - Error
-		Bold(true)
-	return s
-}
-
 // NewPodsModel creates a new pods model
 func NewPodsModel(c *client.Client) *PodsModel {
 	columns := []table.Column{
@@ -96,7 +46,7 @@ func NewPodsModel(c *client.Client) *PodsModel {
 		table.WithHeight(10),
 	)
 
-	t.SetStyles(podTableStylesNormal())
+	t.SetStyles(tableStylesNormal())
 
 	return &PodsModel{
 		client:  c,
@@ -204,11 +154,11 @@ func (m *PodsModel) View() string {
 		status := row[3] // STATUS column
 		switch {
 		case status == "Running":
-			m.table.SetStyles(podTableStylesNormal())
+			m.table.SetStyles(tableStylesNormal())
 		case isErrorStatus(status):
-			m.table.SetStyles(podTableStylesError())
+			m.table.SetStyles(tableStylesError())
 		default:
-			m.table.SetStyles(podTableStylesWarning())
+			m.table.SetStyles(tableStylesWarning())
 		}
 	}
 

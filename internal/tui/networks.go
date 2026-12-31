@@ -37,7 +37,7 @@ func NewNetworksModel(c *dockerclient.Client) *NetworksModel {
 		table.WithFocused(true),
 		table.WithHeight(10),
 	)
-	t.SetStyles(podTableStylesNormal())
+	t.SetStyles(tableStylesNormal())
 
 	return &NetworksModel{client: c, table: t, loading: true}
 }

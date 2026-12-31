@@ -1,6 +1,9 @@
 package tui
 
-import "github.com/charmbracelet/lipgloss"
+import (
+	"github.com/charmbracelet/bubbles/table"
+	"github.com/charmbracelet/lipgloss"
+)
 
 // Colors for the application
 var (
@@ -226,4 +229,42 @@ func splitLines(s string) []string {
 		lines = append(lines, current)
 	}
 	return lines
+}
+
+// Selected-row colors for resource tables. The row highlight follows the
+// selected item's health (e.g. pod status, event type).
+var (
+	selectedBgNormal  = lipgloss.Color("#005F87") // Blue - healthy
+	selectedBgWarning = lipgloss.Color("#FFAF00") // Orange - pending / warning
+	selectedBgError   = lipgloss.Color("#AF0000") // Red - error
+)
+
+// tableStyles builds the shared resource-table styling with the given
+// selected-row colors.
+func tableStyles(selectedFg, selectedBg lipgloss.Color) table.Styles {
+	s := table.DefaultStyles()
+	s.Header = s.Header.
+		MarginTop(1).
+		BorderStyle(lipgloss.NormalBorder()).
+		BorderForeground(ColorBorder).
+		BorderBottom(true).
+		Bold(true).
+		Foreground(ColorAccent)
+	s.Selected = s.Selected.
+		Foreground(selectedFg).
+		Background(selectedBg).
+		Bold(true)
+	return s
+}
+
+func tableStylesNormal() table.Styles {
+	return tableStyles(ColorText, selectedBgNormal)
+}
+
+func tableStylesWarning() table.Styles {
+	return tableStyles(lipgloss.Color("#000000"), selectedBgWarning)
+}
+
+func tableStylesError() table.Styles {
+	return tableStyles(lipgloss.Color("#FFFFFF"), selectedBgError)
 }
